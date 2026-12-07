@@ -7,7 +7,7 @@
 
 ## Что делает `scripts/los-make-zip.py`
 
-- Кладёт 19 Key-приложений в `/system/priv-app/<Name>/`, TT9 — в `/system/app/TT9`.
+- Кладёт 20 Key-приложений в `/system/priv-app/<Name>/`, TT9 — в `/system/app/TT9`.
 - Распаковывает `.so` KeyGram и KeyVPN в `<App>/lib/arm/`: на Android 7 PackageManager
   не извлекает нативные библиотеки для системных приложений.
 - Удаляет дубли Lineage: `MonoLaunch`, `Contacts`, `DeskClock`, `Calendar`, `ExactCalculator`,
@@ -41,6 +41,8 @@
 
 Первый запуск около 85 секунд. Magisk уже в boot, KeyMagisk — в системе.
 Root для KeyMagisk выдаётся в самом KeyMagisk или через `magisk --sqlite`.
+Экран блокировки — KeyLock: системный keyguard отключается, при выключении экрана
+появляются часы, пропущенные, SMS, ОЗУ и заряд; разблокировка — удержанием `*`.
 
 ## Откат
 

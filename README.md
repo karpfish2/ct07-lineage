@@ -8,10 +8,12 @@
 
 ## Что в сборке
 
-- **19 Key-приложений** в `/system/priv-app`:
+- **20 Key-приложений** в `/system/priv-app`:
   KeyLauncher, KeyPhone, KeySMS, KeyContacts, KeyClock, KeyCalendar, KeyCalc, KeyMusic,
   KeyGallery, KeyFiles, KeyRecorder, KeyBrowser, KeyGram (со встроенным Xray), KeyVPN,
-  KeyTorch, KeySnake, KeyBlocks, KeyCamera, KeyMagisk.
+  KeyTorch, KeySnake, KeyBlocks, KeyCamera, KeyMagisk, KeyLock.
+- **KeyLock** — экран блокировки под кнопки вместо системного: красная включает экран, удержание `*`
+  разблокирует, остальные кнопки не действуют. На экране часы, дата, пропущенные, новые SMS, свободная ОЗУ и заряд.
 - **Traditional T9 v60.0 full** в `/system/app/TT9` — замена неофициальной сборки из Lineage.
 - **Magisk 30.7** в boot: root есть сразу после прошивки.
 - **Патч ядра для фонарика** в boot: светодиод управляется через GPIO, а не через отсутствующую
@@ -32,7 +34,7 @@
 
 ## Скачать
 
-Релиз: [ct07-lineage v1.0](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.0)
+Релиз: [ct07-lineage v1.1](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.1)
 
 | Файл | Что это |
 |---|---|

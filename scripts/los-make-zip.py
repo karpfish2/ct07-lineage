@@ -31,6 +31,7 @@ APPS = {  # package -> (dir name, partition dir)
     'io.github.keyblocks': ('KeyBlocks', 'priv-app'),
     'io.github.keycamera': ('KeyCamera', 'priv-app'),
     'io.github.keymagisk': ('KeyMagisk', 'priv-app'),
+    'io.github.keylock': ('KeyLock', 'priv-app'),
     'io.github.sspanak.tt9': ('TT9', 'app'),
 }
 

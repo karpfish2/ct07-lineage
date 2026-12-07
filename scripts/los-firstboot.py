@@ -13,7 +13,8 @@ KEY = ['io.github.keylauncher', 'io.github.keyphone', 'io.github.keysms', 'io.gi
        'io.github.keyclock', 'io.github.keycal', 'io.github.keycalc', 'io.github.keymusic',
        'io.github.keygallery', 'io.github.keyfiles', 'io.github.keyrec', 'io.github.keybrowser',
        'io.github.keygram', 'io.github.keyvpn', 'io.github.keytorch', 'io.github.keysnake',
-       'io.github.keyblocks', 'io.github.keycamera', 'io.github.keymagisk', 'io.github.sspanak.tt9']
+       'io.github.keyblocks', 'io.github.keycamera', 'io.github.keymagisk', 'io.github.keylock',
+       'io.github.sspanak.tt9']
 
 
 def sh(cmd):
@@ -50,6 +51,7 @@ def main():
     sh('telecom set-default-dialer io.github.keyphone')
     put('secure', 'sms_default_application', 'io.github.keysms')
     sh('appops set io.github.keysms WRITE_SMS allow')
+    sh('appops set io.github.keylock WRITE_SETTINGS allow')
     sh('appops set io.github.keymusic WRITE_SETTINGS allow')
     sh('appops set io.github.keyvpn ACTIVATE_VPN allow')
     sh('appops set io.github.keygram ACTIVATE_VPN allow')
