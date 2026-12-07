@@ -1,0 +1,8 @@
+.DS_Store
+build/
+download/
+*.zip
+*.img
+*.Image
+*.dtb
+__pycache__/

@@ -1,0 +1,109 @@
+#!/sbin/sh
+# Ctyon CT07, LineageOS 14.1 (4PDA build): flashlight kernel patch, TWRP installer.
+# Mode: @MODE@ (@TITLE@), version @VERSION@.
+#
+# The boot partition is NOT unpacked (magiskboot crashes under the TWRP kernel on CT07).
+# Instead the kernel region of the boot image (the 2048-byte pages right after the header,
+# @PAGES@ pages = zImage + DTB + zero padding) is checked by md5 and replaced as a whole.
+# Header, ramdisk (with Magisk, if installed) and everything else stay untouched.
+# The header's SHA1 "id" is not updated: the CT07 bootloader does not check it
+# (the original Lineage boot.img already ships with a non-matching id).
+
+OUTFD=$2
+ZIP=$3
+MODE=@MODE@
+PAGES=@PAGES@
+MD5_FROM=@MD5_FROM@     # kernel region this zip expects to find
+MD5_TO=@MD5_TO@         # kernel region it writes
+BLOB=@BLOB@
+TMP=/tmp/ct07-flashlight
+
+ui_print() {
+    echo "ui_print $1" > /proc/self/fd/$OUTFD
+    echo "ui_print" > /proc/self/fd/$OUTFD
+}
+abort() {
+    ui_print "ERROR: $1"
+    ui_print "Nothing was changed."
+    rm -rf $TMP
+    exit 1
+}
+region_md5() {
+    dd if="$1" bs=2048 skip=1 count=$PAGES 2>/dev/null | md5sum | cut -d' ' -f1
+}
+
+ui_print " "
+ui_print "CT07 Lineage 14.1 flashlight patch @VERSION@"
+ui_print "@TITLE@"
+ui_print " "
+
+# boot partition (CT07_BOOT may point to an image file for testing)
+BOOT=$CT07_BOOT
+if [ -z "$BOOT" ]; then
+    for b in /dev/block/platform/mtk-msdc.0/11230000.msdc0/by-name/boot \
+             /dev/block/platform/mtk-msdc.0/by-name/boot \
+             /dev/block/bootdevice/by-name/boot; do
+        if [ -e "$b" ]; then BOOT=$b; break; fi
+    done
+fi
+[ -n "$BOOT" ] || abort "boot partition not found"
+ui_print "boot: $BOOT"
+[ "$(dd if="$BOOT" bs=8 count=1 2>/dev/null)" = "ANDROID!" ] || abort "$BOOT is not an Android boot image"
+
+CUR=$(region_md5 "$BOOT")
+ui_print "kernel md5: $CUR"
+if [ "$CUR" = "$MD5_TO" ]; then
+    ui_print "@ALREADY@"
+    ui_print "Nothing to do."
+    exit 0
+fi
+if [ "$CUR" != "$MD5_FROM" ]; then
+    abort "unknown kernel. This zip is only for lineage-14.1-CT07 from 4PDA (kernel 3.18.140+)."
+fi
+
+mkdir -p $TMP
+unzip -o "$ZIP" "$BLOB" -d $TMP >/dev/null 2>&1 || abort "cannot extract $BLOB from the zip"
+[ "$(md5sum $TMP/$BLOB | cut -d' ' -f1)" = "$MD5_TO" ] || abort "$BLOB in the zip is damaged (md5)"
+
+# backup of the whole boot partition, next to the zip if possible
+BK=
+for d in "$(dirname "$ZIP")" /sdcard /data/media/0 /external_sd; do
+    if [ -d "$d" ] && touch "$d/.ct07fl" 2>/dev/null; then
+        rm -f "$d/.ct07fl"
+        BK=$d/boot-backup-ct07-flashlight-$(date +%Y%m%d-%H%M%S).img
+        break
+    fi
+done
+if [ -n "$BK" ]; then
+    dd if="$BOOT" of="$BK" bs=1048576 2>/dev/null || abort "cannot write backup $BK"
+    ui_print "backup: $BK"
+else
+    ui_print "WARNING: no writable storage for a backup, continuing without it"
+fi
+
+ui_print "writing kernel ..."
+if [ -b "$BOOT" ]; then
+    dd if=$TMP/$BLOB of="$BOOT" bs=2048 seek=1 count=$PAGES 2>/dev/null
+else
+    dd if=$TMP/$BLOB of="$BOOT" bs=2048 seek=1 count=$PAGES conv=notrunc 2>/dev/null
+fi
+sync
+
+NEW=$(region_md5 "$BOOT")
+if [ "$NEW" != "$MD5_TO" ]; then
+    ui_print "ERROR: verification failed after writing ($NEW)"
+    if [ -n "$BK" ]; then
+        ui_print "restoring from backup ..."
+        dd if="$BK" of="$BOOT" bs=1048576 2>/dev/null
+        sync
+        [ "$(region_md5 "$BOOT")" = "$CUR" ] && ui_print "restored" || ui_print "RESTORE FAILED, flash $BK to boot manually"
+    fi
+    rm -rf $TMP
+    exit 1
+fi
+rm -rf $TMP
+ui_print "verified: $NEW"
+ui_print " "
+ui_print "@DONE@"
+ui_print "Reboot to system."
+exit 0

@@ -1,0 +1,8 @@
+build/
+# boot images contain the LineageOS kernel/ramdisk and Magisk: keep them out of the repository
+images/*.img
+# ready TWRP zips (contain the kernel too): publish them as release assets
+dist/*.zip
+*.Image
+*.dtb
+.DS_Store
