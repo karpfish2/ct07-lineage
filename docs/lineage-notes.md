@@ -7,9 +7,9 @@
 
 ## Что делает `scripts/los-make-zip.py`
 
-- Кладёт 20 Key-приложений в `/system/priv-app/<Name>/`, TT9 — в `/system/app/TT9`.
-- Распаковывает `.so` KeyGram и KeyVPN в `<App>/lib/arm/`: на Android 7 PackageManager
-  не извлекает нативные библиотеки для системных приложений.
+- Кладёт 17 Key-приложений в `/system/priv-app/<Name>/`, TT9 — в `/system/app/TT9`.
+- Если в APK есть нативные `.so`, распаковывает их в `<App>/lib/arm/`: на Android 7 PackageManager
+  не извлекает нативные библиотеки для системных приложений. В текущем наборе таких APK нет.
 - Удаляет дубли Lineage: `MonoLaunch`, `Contacts`, `DeskClock`, `Calendar`, `ExactCalculator`,
   `Eleven`, `Gallery2`, `Recorder`, `Jelly`, `Camera2`, `TraditionalT9`.
 - `Dialer` и `Messaging` оставлены: экстренные вызовы, запасной InCallUI, сотовое вещание.

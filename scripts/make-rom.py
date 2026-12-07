@@ -4,8 +4,7 @@ LineageOS + Key-приложения + boot с Magisk и патчем фонар
 
   python3 scripts/make-rom.py <lineage.zip> <apk-dir> <boot-flash.img> <out.zip>
 
-<apk-dir> — каталог с KeyLauncher.apk, KeyPhone.apk, ..., KeyGram.apk, TT9.apk.
-Для KeyGram со встроенным Xray положите KeyGram-Xray.apk под именем KeyGram.apk.
+<apk-dir> — каталог с KeyLauncher.apk, KeyPhone.apk, ..., KeyGames.apk, TT9.apk.
 """
 import os
 import shutil

@@ -8,10 +8,11 @@
 
 ## Что в сборке
 
-- **20 Key-приложений** в `/system/priv-app`:
+- **17 Key-приложений** в `/system/priv-app`:
   KeyLauncher, KeyPhone, KeySMS, KeyContacts, KeyClock, KeyCalendar, KeyCalc, KeyMusic,
-  KeyGallery, KeyFiles, KeyRecorder, KeyBrowser, KeyGram (со встроенным Xray), KeyVPN,
-  KeyTorch, KeySnake, KeyBlocks, KeyCamera, KeyMagisk, KeyLock.
+  KeyGallery, KeyFiles, KeyRecorder, KeyBrowser, KeyTorch, KeyGames, KeyCamera, KeyMagisk, KeyLock.
+- **KeyGames** — сборник игр в одном APK: 2048, Блоки (тетрис), Змейка, Дино и Flappy Bird,
+  с общим экраном выбора и рекордами.
 - **KeyLock** — экран блокировки под кнопки вместо системного: красная включает экран, удержание `*`
   разблокирует, остальные кнопки не действуют. На экране часы, дата, пропущенные, новые SMS, свободная ОЗУ и заряд.
 - **Traditional T9 v60.0 full** в `/system/app/TT9` — замена неофициальной сборки из Lineage.
@@ -34,7 +35,7 @@
 
 ## Скачать
 
-Релиз: [ct07-lineage v1.1](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.1)
+Релиз: [ct07-lineage v1.2](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.2)
 
 | Файл | Что это |
 |---|---|
@@ -92,8 +93,8 @@ TT9 как клавиатуру. Он идемпотентен.
 `lineage-14.1-CT07-MINIMAL-signed.zip` и набора APK:
 
 ```sh
-# apk-dir: KeyLauncher.apk, KeyPhone.apk, ..., KeyGram.apk, TT9.apk
-# Для KeyGram со встроенным Xray положите KeyGram-Xray.apk под именем KeyGram.apk.
+# apk-dir: KeyLauncher.apk, KeyPhone.apk, ..., KeyGames.apk, TT9.apk
+# Собрать каталог с подключённого телефона: python3 scripts/los-make-zip.py pull apk-dir
 python3 scripts/make-rom.py \
   lineage-14.1-CT07-MINIMAL-signed.zip \
   apk-dir \
