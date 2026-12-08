@@ -2,12 +2,14 @@
 """Build lineage-14.1-CT07-Key.zip: the Lineage 14.1 CT07 package with Key apps put into /system.
 
   python3 -I scripts/los-make-zip.py pull  <apk-dir>                 # pull installed Key APKs from the phone
-  python3 -I scripts/los-make-zip.py build <los.zip> <apk-dir> <out.zip>
+  python3 -I scripts/los-make-zip.py build <los.zip> <apk-dir> <out.zip> [--bootanim F] [--logo F]
 
 Apps go to /system/priv-app/<Name>/ (TT9 to /system/app/TT9). Native libraries are unpacked to
 <Name>/lib/arm/: PackageManager on Android 7 does not extract them for bundled apps.
 Duplicates of Key apps are removed from /system; Dialer and Messaging stay (112, fallback InCallUI,
 cell broadcast). The original signature files are dropped: TWRP does not verify zips by default.
+--bootanim puts a bootanimation.zip into /system/media; --logo writes an MTK logo image (splash shown by LK)
+to the logo partition (mmcblk0p9). Before "Patching system image" the installer prints a CT07 Key banner.
 """
 import os, subprocess, sys, zipfile
 
@@ -48,6 +50,40 @@ REMOVE = [
 ]
 
 ANCHOR = 'show_progress(0.050000, 5);\npackage_extract_file("boot.img"'
+# Magisk's addon.d (v1) would be backed up and restored by backuptool, then run in the background:
+# it fails to repatch boot under TWRP and unmounts /system while keyapps are being extracted.
+# The boot.img in this zip already carries Magisk, so drop the script before the backup.
+BACKUP = 'run_program("/tmp/install/bin/backuptool.sh", "backup");'
+NO_MAGISK_ADDON = 'delete("/system/addon.d/99-magisk.sh");\n'
+
+# Shown in the TWRP console (DroidSansMono 10 px, 224 px wide: ~37 columns) before the system image is written.
+PATCH = 'ui_print("Patching system image unconditionally...");'
+BANNER = r'''
+  ____ _____ ___  _____
+ / ___|_   _/ _ \|___  |
+| |     | || | | |  / /
+| |___  | || |_| | / /
+ \____| |_| \___/ /_/
+
+ +---+---+---+
+ | 1 | 2 | 3 |   K E Y
+ +---+---+---+
+ | 4 |[5]| 6 |   LineageOS 14.1
+ +---+---+---+   Android 7.1.2
+ | 7 | 8 | 9 |   Key apps + TT9
+ +---+---+---+   Magisk inside
+ | * | 0 | # |
+ +---+---+---+
+'''
+LOGO_DEV = '/dev/block/mmcblk0p9'
+
+
+def edify_banner(text):
+    out = []
+    for line in text.strip('\n').split('\n'):
+        line = line.rstrip() or ' '
+        out.append('ui_print("%s");' % line.replace('\\', '\\\\').replace('"', '\\"'))
+    return '\n'.join(out) + '\n'
 
 
 def pull(apk_dir):
@@ -67,23 +103,34 @@ def pull(apk_dir):
         print(name, os.path.getsize(dst))
 
 
-def edify_block(dirs):
+BOOTANIM = 'media/bootanimation.zip'
+
+
+def edify_block(dirs, bootanim=False, logo=False):
     out = ['ui_print("Key apps for CT07...");',
            'mount("ext4", "EMMC", "/dev/block/mmcblk0p20", "/system", "");']
     out += ['delete_recursive("/system/%s");' % p for p in REMOVE]
-    out.append('package_extract_dir("keyapps", "/system");')
+    out.append('package_extract_dir("keyapps", "/system") || abort("Key apps: extracting to /system failed");')
     for d in dirs:
         out.append('set_metadata_recursive("/system/%s", "uid", 0, "gid", 0, "dmode", 0755, "fmode", 0644, '
                    '"capabilities", 0x0, "selabel", "u:object_r:system_file:s0");' % d)
+    if bootanim:
+        out.append('set_metadata("/system/%s", "uid", 0, "gid", 0, "mode", 0644, '
+                   '"capabilities", 0x0, "selabel", "u:object_r:system_file:s0");' % BOOTANIM)
     out.append('unmount("/system");')
+    if logo:
+        out.append('ui_print("Splash screen...");')
+        out.append('package_extract_file("logo.bin", "%s") || abort("Splash: writing logo failed");' % LOGO_DEV)
     return '\n'.join(out) + '\n'
 
 
-def build(los_zip, apk_dir, out_zip):
+def build(los_zip, apk_dir, out_zip, bootanim=None, logo=None):
     src = zipfile.ZipFile(los_zip)
     script = src.read('META-INF/com/google/android/updater-script').decode()
-    if script.count(ANCHOR) != 1:
+    if script.count(ANCHOR) != 1 or script.count(BACKUP) != 1 or script.count(PATCH) != 1:
         sys.exit('updater-script anchor not found')
+    script = script.replace(BACKUP, NO_MAGISK_ADDON + BACKUP)
+    script = script.replace(PATCH, edify_banner(BANNER) + PATCH)
     dirs, payload = [], []
     for pkg, (name, part) in APPS.items():
         apk = os.path.join(apk_dir, name + '.apk')
@@ -94,7 +141,14 @@ def build(los_zip, apk_dir, out_zip):
             for n in z.namelist():
                 if n.startswith('lib/armeabi-v7a/') and n.endswith('.so'):
                     payload.append(('keyapps/%s/lib/arm/%s' % (base, n.rsplit('/', 1)[1]), z.read(n), zipfile.ZIP_DEFLATED))
-    script = script.replace(ANCHOR, edify_block(dirs) + ANCHOR)
+    if bootanim:
+        payload.append(('keyapps/' + BOOTANIM, open(bootanim, 'rb').read(), zipfile.ZIP_STORED))
+    if logo:
+        data = open(logo, 'rb').read()
+        if data[:4] != b'\x88\x16\x88\x58' or data[8:12] != b'logo':
+            sys.exit('not an MTK logo image: ' + logo)
+        payload.append(('logo.bin', data, zipfile.ZIP_DEFLATED))
+    script = script.replace(ANCHOR, edify_block(dirs, bool(bootanim), bool(logo)) + ANCHOR)
     tmp = out_zip + '.part'
     with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, allowZip64=True) as out:
         for info in src.infolist():
@@ -116,7 +170,18 @@ def build(los_zip, apk_dir, out_zip):
 if __name__ == '__main__':
     if len(sys.argv) == 3 and sys.argv[1] == 'pull':
         pull(sys.argv[2])
-    elif len(sys.argv) == 5 and sys.argv[1] == 'build':
-        build(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif len(sys.argv) >= 5 and sys.argv[1] == 'build':
+        pos, opt, rest = [], {}, sys.argv[2:]
+        while rest:
+            a = rest.pop(0)
+            if a in ('--bootanim', '--logo') and rest:
+                opt[a[2:]] = rest.pop(0)
+            elif a.startswith('-'):
+                sys.exit(__doc__)
+            else:
+                pos.append(a)
+        if len(pos) != 3:
+            sys.exit(__doc__)
+        build(*pos, **opt)
     else:
         sys.exit(__doc__)

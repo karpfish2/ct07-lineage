@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Собрать lineage-14.1-CT07-Key-flash.zip:
-LineageOS + Key-приложения + boot с Magisk и патчем фонарика.
+LineageOS + Key-приложения + boot с Magisk и патчем фонарика (+ своя бут-анимация и splash).
 
-  python3 scripts/make-rom.py <lineage.zip> <apk-dir> <boot-flash.img> <out.zip>
+  python3 scripts/make-rom.py <lineage.zip> <apk-dir> <boot-flash.img> <out.zip> [--bootanim F] [--logo F]
+
+--bootanim: bootanimation.zip в /system/media; --logo: образ раздела logo (splash LK), см. splash/.
 
 <apk-dir> — каталог с KeyLauncher.apk, KeyPhone.apk, ..., KeyGames.apk, TT9.apk.
 """
@@ -16,10 +18,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main():
-    if len(sys.argv) != 5:
+    pos, extra, rest = [], [], sys.argv[1:]
+    while rest:
+        a = rest.pop(0)
+        if a in ("--bootanim", "--logo") and rest:
+            extra += [a, rest.pop(0)]
+        elif a.startswith("-"):
+            sys.exit(__doc__)
+        else:
+            pos.append(a)
+    if len(pos) != 4:
         sys.exit(__doc__)
-    los_zip, apk_dir, boot_img, out_zip = sys.argv[1:]
-    for p in (los_zip, boot_img):
+    los_zip, apk_dir, boot_img, out_zip = pos
+    for p in [los_zip, boot_img] + extra[1::2]:
         if not os.path.isfile(p):
             sys.exit("нет файла: " + p)
     if not os.path.isdir(apk_dir):
@@ -29,7 +40,7 @@ def main():
     part = out_zip + ".part"
     print("• Key-приложения в system")
     subprocess.run([sys.executable, os.path.join(HERE, "los-make-zip.py"),
-                    "build", los_zip, apk_dir, keyed], check=True)
+                    "build", los_zip, apk_dir, keyed] + extra, check=True)
 
     print("• заменяю boot.img на патченный")
     boot_data = open(boot_img, "rb").read()

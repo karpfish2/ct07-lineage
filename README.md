@@ -17,6 +17,11 @@
   разблокирует, остальные кнопки не действуют. На экране часы, дата, пропущенные, новые SMS, свободная ОЗУ и заряд.
 - **Traditional T9 v60.0 full** в `/system/app/TT9` — замена неофициальной сборки из Lineage.
 - **Magisk 30.7** в boot: root есть сразу после прошивки.
+- **Своя бут-анимация** (с v1.3): клавиатура 3×3, клавиши загораются по очереди, по кольцу бежит огонёк,
+  внизу надпись «CT07 Key»; цвет — акцент Key-приложений «Янтарь». Генератор — в [`bootanimation/`](bootanimation/).
+- **Свой splash** (с v1.3): вместо «ANDROID» на белом при включении — клавиатура и «CT07 Key» в том же стиле.
+  Zip пишет раздел `logo` (`mmcblk0p9`); картинки зарядки остаются стоковыми. Подробности — [`splash/`](splash/).
+- В TWRP перед записью system установщик рисует ASCII-баннер CT07 Key.
 - **Патч ядра для фонарика** в boot: светодиод управляется через GPIO, а не через отсутствующую
   I2C-микросхему. Фонарик загорается в KeyTorch и в любом приложении через Camera API.
 - Удалены дубли Lineage: `MonoLaunch`, `Contacts`, `DeskClock`, `Calendar`, `ExactCalculator`,
@@ -35,7 +40,7 @@
 
 ## Скачать
 
-Релиз: [ct07-lineage v1.2](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.2)
+Релиз: [ct07-lineage v1.3](https://github.com/karpfish2/ct07-lineage/releases/tag/v1.3)
 
 | Файл | Что это |
 |---|---|
@@ -55,8 +60,12 @@ adb push lineage-14.1-CT07-Key-flash.zip /sdcard/
 adb reboot
 ```
 
-Первый запуск занимает около 85 секунд. Прошивка ставится на `system` (`mmcblk0p20`) и `boot` (`p7`),
+Первый запуск занимает около 85 секунд. Прошивка ставится на `system` (`mmcblk0p20`), `boot` (`p7`) и `logo` (`p9`, splash),
 данные пользователя не трогает, но перед установкой всё равно сделайте бэкап.
+
+Обновить уже установленную сборку можно без вайпа: `twrp install` поверх, данные, root и обновления
+Key-приложений остаются. Zip сам удаляет `/system/addon.d/99-magisk.sh`: иначе addon.d Magisk
+запускается в фоне, не может перепатчить boot под ядром TWRP и отмонтирует `/system` посреди установки.
 
 После первой загрузки один раз выполните настройку прав и ролей:
 
@@ -99,7 +108,18 @@ python3 scripts/make-rom.py \
   lineage-14.1-CT07-MINIMAL-signed.zip \
   apk-dir \
   boot-flash.img \
-  lineage-14.1-CT07-Key-flash.zip
+  lineage-14.1-CT07-Key-flash.zip \
+  --bootanim bootanimation/bootanimation.zip \
+  --logo splash/logo.bin            # оба флага необязательны
+```
+
+Бут-анимация пересобирается так (нужны macOS со `swift` и Python 3):
+
+```sh
+swift bootanimation/make-bootanim.swift /tmp/bootanim [--accent F9BC4B]
+python3 bootanimation/pack-bootanim.py /tmp/bootanim bootanimation/bootanimation.zip
+swift bootanimation/make-bootanim.swift --splash splash/splash.png
+python3 splash/mtk-logo.py pack <stock-logo.bin> splash/logo.bin 0=splash/splash.png 38=splash/splash.png
 ```
 
 Готовый `lineage-14.1-CT07-Key-flash.zip` в релизе уже содержит пропатченный boot.

@@ -14,7 +14,13 @@
   `Eleven`, `Gallery2`, `Recorder`, `Jelly`, `Camera2`, `TraditionalT9`.
 - `Dialer` и `Messaging` оставлены: экстренные вызовы, запасной InCallUI, сотовое вещание.
 - Подписи zip удалены: TWRP не проверяет подпись по умолчанию.
-- Патчит только `system` (`mmcblk0p20`) и `boot` (`p7`); `nvram`, `lk`, модем не трогает.
+- Флаги (с v1.3): `--bootanim` кладёт свою анимацию в `/system/media/`, `--logo` пишет splash в раздел `logo` (`mmcblk0p9`).
+- Перед «Patching system image» печатает ASCII-баннер CT07 Key (консоль TWRP на CT07 — DroidSansMono 10 px, ~35 колонок;
+  в edify-строках `\\` работает).
+- Удаляет `/system/addon.d/99-magisk.sh` до backuptool: иначе при установке поверх системы с Magisk его addon.d
+  запускается в фоне, не может пропатчить boot под ядром TWRP и отмонтирует `/system` посреди распаковки
+  Key-приложений. Ошибка `package_extract_dir` теперь прерывает установку (раньше скрипт молча «успевал»).
+- Патчит `system` (`mmcblk0p20`), `boot` (`p7`) и с `--logo` — `logo` (`p9`); `nvram`, `lk`, модем не трогает.
   `assert` принимает `ct07` и `bd6737t_35g_a_m0`.
 
 ## Что проверено
